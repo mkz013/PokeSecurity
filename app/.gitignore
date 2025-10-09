@@ -1,0 +1,11 @@
+/build
+# Ignore system files and dirs
+      .DS_Store
+      Thumbs.db
+      .idea/
+      .gradle/
+      build/
+      .gradle/
+      local.properties
+      *.iml
+      *.log

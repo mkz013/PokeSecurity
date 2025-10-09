@@ -1,0 +1,39 @@
+# Gradle files
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local configuration
+local.properties
+
+# IDE files
+.idea/
+*.iml
+.pro
+# OS files
+.DS_Store
+Thumbs.db
+
+# External native build
+.externalNativeBuild/
+.cxx/
+
+# Captures
+captures/
+
+# Misc
+*.log
+
+# Android Studio navigation editor
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+
+# JetBrains IDE settings
+.idea/caches/
+.idea/libraries/
+.idea/modules.xml
+.idea/workspace.xml
+
+# Others
+*.apk
+*.ap_
