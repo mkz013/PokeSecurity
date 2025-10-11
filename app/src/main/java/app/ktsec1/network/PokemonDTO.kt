@@ -12,14 +12,3 @@ package app.ktsec1.network
         @Json(name = "url") val url: String
     )
 
-    fun PokemonListItem.toProduct(): Product {
-        val id = url.trimEnd('/').split("/").last().toIntOrNull() ?: 0
-        val imageUrl = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/$id.png"
-        return Product(
-            id = id,
-            name = name,
-            price = (id * 10).toDouble(),
-            description = "Description for $name",
-            imageUrl = imageUrl
-        )
-    }
