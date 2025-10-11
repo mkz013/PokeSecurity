@@ -2,11 +2,15 @@ package app.ktsec1.data.dao
 
 import androidx.room.*
 import app.ktsec1.data.model.Product
+import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface ProductDao {
+interface ProductDAO {
+    @Query("SELECT * FROM products WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Int): Product?
+
     @Query("SELECT * FROM products")
-    suspend fun getAll(): List<Product>
+    fun getAll(): Flow<List<Product>> // Changed to return Flow
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(product: Product)
