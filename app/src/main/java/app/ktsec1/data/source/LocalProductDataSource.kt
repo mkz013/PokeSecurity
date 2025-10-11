@@ -1,11 +1,12 @@
 package app.ktsec1.data.source
 
 import app.ktsec1.data.model.Product
-import app.ktsec1.data.dao.ProductDao
+import app.ktsec1.data.dao.ProductDAO
+import kotlinx.coroutines.flow.Flow
 
-class LocalProductDataSource(private val productDao: ProductDao) {
+class LocalProductDataSource(private val productDao: ProductDAO) {
 
-    suspend fun getAllProducts(): List<Product> = productDao.getAll()
+    fun getAllProducts(): Flow<List<Product>> = productDao.getAll()
 
     suspend fun getProductById(id: Int): Product? = productDao.getById(id)
 
