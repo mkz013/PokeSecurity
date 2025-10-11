@@ -1,6 +1,7 @@
-package app.ktsec1.data.model
+package app.ktsec1.data.dao
 
 import androidx.room.*
+import app.ktsec1.data.model.Product
 
 @Dao
 interface ProductDao {
@@ -18,4 +19,10 @@ interface ProductDao {
 
     @Delete
     suspend fun delete(product: Product)
+
+    @Query("SELECT * FROM products WHERE name LIKE '%' || :query || '%'")
+    suspend fun searchByName(query: String): List<Product>
+
+    @Query("SELECT * FROM products WHERE price BETWEEN :minPrice AND :maxPrice")
+    suspend fun filterByPrice(minPrice: Double, maxPrice: Double): List<Product>
 }
