@@ -4,28 +4,13 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.ripple.rememberRipple
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -34,12 +19,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.ktsec1.data.model.Product
 import app.ktsec1.data.repository.ProductRepository
+import app.ktsec1.network.PokemonDetailResponse
 import coil.compose.AsyncImage
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 
-class ProductViewModel(repository: ProductRepository) : ViewModel() {
+class ProductViewModel(private val repository: ProductRepository) : ViewModel() {
 
     val products: StateFlow<List<Product>> = repository.getAllProducts()
         .stateIn(
@@ -47,11 +32,37 @@ class ProductViewModel(repository: ProductRepository) : ViewModel() {
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
+
+    private val _pokemonDetail = MutableStateFlow<PokemonDetailResponse?>(null)
+    val pokemonDetail: StateFlow<PokemonDetailResponse?> = _pokemonDetail.asStateFlow()
+
+    private val _isLoadingDetail = MutableStateFlow(false)
+    val isLoadingDetail: StateFlow<Boolean> = _isLoadingDetail.asStateFlow()
+
+    fun fetchPokemonDetail(id: Int) {
+        viewModelScope.launch {
+            try {
+                _isLoadingDetail.value = true
+                _pokemonDetail.value = repository.getPokemonDetail(id)
+            } catch (e: Exception) {
+                _pokemonDetail.value = null
+            } finally {
+                _isLoadingDetail.value = false
+            }
+        }
+    }
+
+    fun clearPokemonDetail() {
+        _pokemonDetail.value = null
+    }
 }
 
 @Composable
 fun ProductScreen(viewModel: ProductViewModel) {
     val products by viewModel.products.collectAsState()
+    val pokemonDetail by viewModel.pokemonDetail.collectAsState()
+    val isLoadingDetail by viewModel.isLoadingDetail.collectAsState()
+    var selectedProduct by remember { mutableStateOf<Product?>(null) }
 
     Column(modifier = Modifier.padding(16.dp)) {
         Text(
@@ -60,23 +71,45 @@ fun ProductScreen(viewModel: ProductViewModel) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 16.dp)
         )
-        ProductList(products = products)
+        ProductList(
+            products = products,
+            onProductClick = { product ->
+                selectedProduct = product
+                viewModel.fetchPokemonDetail(product.id)
+            }
+        )
+    }
+
+    selectedProduct?.let { product ->
+        ProductDetailDialog(
+            product = product,
+            pokemonDetail = pokemonDetail,
+            isLoading = isLoadingDetail,
+            onDismiss = {
+                selectedProduct = null
+                viewModel.clearPokemonDetail()
+            }
+        )
     }
 }
 
 @Composable
-fun ProductList(products: List<Product>) {
+fun ProductList(
+    products: List<Product>,
+    onProductClick: (Product) -> Unit
+) {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(products) { product ->
-            ProductItem(product = product)
+            ProductItem(product = product, onClick = { onProductClick(product) })
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductItem(
     product: Product,
-    onClick: (Product) -> Unit = {}
+    onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -89,18 +122,16 @@ fun ProductItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp)
-            .clickable { onClick(product) },
+            .padding(horizontal = 4.dp),
+        onClick = onClick,
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = backgroundColor),
         elevation = CardDefaults.cardElevation(
             defaultElevation = if (isPressed) 8.dp else 4.dp
-        )
+        ),
+        interactionSource = interactionSource
     ) {
-        Row(
-            modifier = Modifier
-                .padding(16.dp)
-        ) {
+        Row(modifier = Modifier.padding(16.dp)) {
             AsyncImage(
                 model = product.imageUrl,
                 contentDescription = product.name,
@@ -109,7 +140,7 @@ fun ProductItem(
             Spacer(modifier = Modifier.width(16.dp))
             Column {
                 Text(
-                    text = product.name,
+                    text = product.name.replaceFirstChar { it.uppercase() },
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium
                 )
