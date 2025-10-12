@@ -4,6 +4,7 @@ import android.util.Log
 import app.ktsec1.data.model.Product
 import app.ktsec1.data.source.LocalProductDataSource
 import app.ktsec1.data.source.RemoteProductDataSource
+import app.ktsec1.network.PokemonDetailResponse
 import app.ktsec1.network.PokemonListItem
 import kotlinx.coroutines.flow.Flow
 
@@ -11,6 +12,10 @@ class ProductRepository(
     private val localDataSource: LocalProductDataSource,
     private val remoteDataSource: RemoteProductDataSource
 ) {
+
+    suspend fun getPokemonDetail(id: Int): PokemonDetailResponse {
+        return remoteDataSource.GetPokeDetails(id)
+    }
 
     fun getAllProducts(): Flow<List<Product>> = localDataSource.getAllProducts()
 
@@ -46,6 +51,9 @@ class ProductRepository(
             }
     }
 }
+
+
+
 
 fun PokemonListItem.toProduct(
     price: Double = 0.0,
