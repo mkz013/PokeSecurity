@@ -2,6 +2,7 @@ package app.ktsec1.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.ktsec1.data.model.User
 import app.ktsec1.data.repository.AuthRepository
 import app.ktsec1.data.repository.AuthResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,8 +21,15 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     private val _isLoggedIn = MutableStateFlow(false)
     val isLoggedIn: StateFlow<Boolean> = _isLoggedIn.asStateFlow()
 
+    private val _currentUser = MutableStateFlow<User?>(null)
+    val currentUser: StateFlow<User?> = _currentUser.asStateFlow()
+
+    private val _profileUpdateState = MutableStateFlow<ProfileUpdateState>(ProfileUpdateState.Idle)
+    val profileUpdateState: StateFlow<ProfileUpdateState> = _profileUpdateState.asStateFlow()
+
     init {
         checkLoginStatus()
+        loadCurrentUser()
     }
 
     fun login(username: String, password: String) {
@@ -76,6 +84,68 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     fun getCurrentUsername(): String? {
         return authRepository.getCurrentUsername()
     }
+
+    private fun loadCurrentUser() {
+        viewModelScope.launch {
+            _currentUser.value = authRepository.getCurrentUser()
+        }
+    }
+
+    fun updateUsername(newUsername: String) {
+        viewModelScope.launch {
+            _profileUpdateState.value = ProfileUpdateState.Loading
+            when (val result = authRepository.updateUsername(newUsername)) {
+                is AuthResult.Success -> {
+                    _profileUpdateState.value = ProfileUpdateState.Success("Username updated successfully")
+                    _currentUser.value = result.user
+                }
+                is AuthResult.Error -> {
+                    _profileUpdateState.value = ProfileUpdateState.Error(result.message)
+                }
+            }
+        }
+    }
+
+    fun updatePassword(newPassword: String, confirmPassword: String) {
+        viewModelScope.launch {
+            _profileUpdateState.value = ProfileUpdateState.Loading
+            when (val result = authRepository.updatePassword(newPassword, confirmPassword)) {
+                is AuthResult.Success -> {
+                    _profileUpdateState.value = ProfileUpdateState.Success("Password updated successfully")
+                    _currentUser.value = result.user
+                }
+                is AuthResult.Error -> {
+                    _profileUpdateState.value = ProfileUpdateState.Error(result.message)
+                }
+            }
+        }
+    }
+
+    fun updateProfileImage(imageUri: String?) {
+        viewModelScope.launch {
+            _profileUpdateState.value = ProfileUpdateState.Loading
+            when (val result = authRepository.updateProfileImage(imageUri)) {
+                is AuthResult.Success -> {
+                    _profileUpdateState.value = ProfileUpdateState.Success("Profile image updated successfully")
+                    _currentUser.value = result.user
+                    // Принудительно обновляем данные пользователя
+                    loadCurrentUser()
+                }
+                is AuthResult.Error -> {
+                    _profileUpdateState.value = ProfileUpdateState.Error(result.message)
+                }
+            }
+        }
+    }
+
+    fun clearProfileUpdateState() {
+        _profileUpdateState.value = ProfileUpdateState.Idle
+    }
+
+    // Публичный метод для принудительного обновления данных пользователя
+    fun refreshCurrentUser() {
+        loadCurrentUser()
+    }
 }
 
 sealed class LoginState {
@@ -90,4 +160,11 @@ sealed class RegisterState {
     object Loading : RegisterState()
     object Success : RegisterState()
     data class Error(val message: String) : RegisterState()
+}
+
+sealed class ProfileUpdateState {
+    object Idle : ProfileUpdateState()
+    object Loading : ProfileUpdateState()
+    data class Success(val message: String) : ProfileUpdateState()
+    data class Error(val message: String) : ProfileUpdateState()
 }
