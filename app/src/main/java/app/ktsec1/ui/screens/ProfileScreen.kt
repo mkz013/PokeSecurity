@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -21,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -29,6 +31,10 @@ import app.ktsec1.data.model.User
 import app.ktsec1.ui.viewmodel.AuthViewModel
 import app.ktsec1.ui.viewmodel.ProfileUpdateState
 import coil.compose.AsyncImage
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,6 +50,10 @@ fun ProfileScreen(
 
     val currentUser by authViewModel.currentUser.collectAsStateWithLifecycle()
     val profileUpdateState by authViewModel.profileUpdateState.collectAsStateWithLifecycle()
+
+    // Получаем контроллеры заранее в @Composable контексте
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -252,14 +262,27 @@ fun ProfileScreen(
                 }
 
                 if (showEditUsername) {
+                    val usernameFocusRequester = remember { FocusRequester() }
+
                     OutlinedTextField(
                         value = newUsername,
                         onValueChange = { newUsername = it },
                         label = { Text("New Username") },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp),
-                        singleLine = true
+                            .padding(top = 8.dp)
+                            .focusRequester(usernameFocusRequester),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions.Default.copy(
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                // Скрыть клавиатуру при нажатии "Готово"
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
+                            }
+                        )
                     )
 
                     Button(
@@ -311,16 +334,29 @@ fun ProfileScreen(
                 }
 
                 if (showEditPassword) {
+                    val passwordFocusRequester = remember { FocusRequester() }
+                    val confirmPasswordFocusRequester = remember { FocusRequester() }
+
                     OutlinedTextField(
                         value = newPassword,
                         onValueChange = { newPassword = it },
                         label = { Text("New Password") },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp),
+                            .padding(top = 8.dp)
+                            .focusRequester(passwordFocusRequester),
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                        keyboardOptions = KeyboardOptions.Default.copy(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = {
+                                // Переход к следующему полю при нажатии "Далее"
+                                confirmPasswordFocusRequester.requestFocus()
+                            }
+                        )
                     )
 
                     OutlinedTextField(
@@ -329,10 +365,21 @@ fun ProfileScreen(
                         label = { Text("Confirm New Password") },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp),
+                            .padding(top = 8.dp)
+                            .focusRequester(confirmPasswordFocusRequester),
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                        keyboardOptions = KeyboardOptions.Default.copy(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                // Скрыть клавиатуру при нажатии "Готово"
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
+                            }
+                        )
                     )
 
                     Button(
