@@ -6,23 +6,35 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.*
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.ktsec1.data.AppDb
 import app.ktsec1.data.repository.ProductRepository
+import app.ktsec1.data.repository.AuthRepository
+import app.ktsec1.data.session.SessionManager
 import app.ktsec1.data.source.LocalProductDataSource
 import app.ktsec1.data.source.RemoteProductDataSource
 import app.ktsec1.ui.screens.ProductScreen
 import app.ktsec1.ui.screens.ProductViewModel
+import app.ktsec1.ui.screens.AuthNavigation
+import app.ktsec1.ui.screens.MainAppScreen
+import app.ktsec1.ui.viewmodel.AuthViewModel
 import app.ktsec1.ui.theme.KtSec1Theme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var repository: ProductRepository
+    private lateinit var productRepository: ProductRepository
+    private lateinit var authRepository: AuthRepository
 
-    private val viewModel: ProductViewModel by viewModels {
-        ProductViewModelFactory(repository)
+    private val productViewModel: ProductViewModel by viewModels {
+        ProductViewModelFactory(productRepository)
+    }
+
+    private val authViewModel: AuthViewModel by viewModels {
+        AuthViewModelFactory(authRepository)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,20 +42,52 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val database = AppDb.getDatabase(this)
+        val sessionManager = SessionManager(this)
+
+        // Инициализация репозиториев
         val localDataSource = LocalProductDataSource(database.productDao())
         val remoteDataSource = RemoteProductDataSource()
-        repository = ProductRepository(localDataSource, remoteDataSource)
+        productRepository = ProductRepository(localDataSource, remoteDataSource)
+        authRepository = AuthRepository(database.userDao(), sessionManager)
 
         setContent {
             KtSec1Theme {
-                ProductScreen(viewModel = viewModel)
+                AppNavigation(
+                    authViewModel = authViewModel,
+                    productViewModel = productViewModel,
+                    onAppStart = {
+                        lifecycleScope.launch {
+                            Log.d("PokemonApp", "Triggering data refresh...")
+                            productRepository.refreshProducts()
+                        }
+                    }
+                )
             }
         }
+    }
+}
 
-        lifecycleScope.launch {
-            Log.d("PokemonApp", "Triggering data refresh...")
-            repository.refreshProducts()
+@Composable
+fun AppNavigation(
+    authViewModel: AuthViewModel,
+    productViewModel: ProductViewModel,
+    onAppStart: () -> Unit
+) {
+    val isLoggedIn by authViewModel.isLoggedIn.collectAsStateWithLifecycle()
+
+    if (isLoggedIn) {
+        LaunchedEffect(Unit) {
+            onAppStart()
         }
+        MainAppScreen(
+            authViewModel = authViewModel,
+            productViewModel = productViewModel
+        )
+    } else {
+        AuthNavigation(
+            authViewModel = authViewModel,
+            onAuthSuccess = { /* Navigation handled by state */ }
+        )
     }
 }
 
@@ -52,6 +96,16 @@ class ProductViewModelFactory(val repository: ProductRepository) : ViewModelProv
         if (modelClass.isAssignableFrom(ProductViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
             return ProductViewModel(repository) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
+    }
+}
+
+class AuthViewModelFactory(val repository: AuthRepository) : ViewModelProvider.Factory {
+    override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(AuthViewModel::class.java)) {
+            @Suppress("UNCHECKED_CAST")
+            return AuthViewModel(repository) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }
