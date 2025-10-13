@@ -5,12 +5,15 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import app.ktsec1.data.dao.ProductDAO
+import app.ktsec1.data.dao.UserDAO
 import app.ktsec1.data.model.Product
+import app.ktsec1.data.model.User
 
-@Database(entities = [Product::class], version = 1, exportSchema = false)
+@Database(entities = [Product::class, User::class], version = 3, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
 
     abstract fun productDao(): ProductDAO
+    abstract fun userDao(): UserDAO
 
     companion object {
         @Volatile
@@ -22,7 +25,9 @@ abstract class AppDb : RoomDatabase() {
                     context.applicationContext,
                     AppDb::class.java,
                     "product_database"
-                ).build()
+                )
+                .fallbackToDestructiveMigration() // Для демо приложения
+                .build()
                 INSTANCE = instance
                 instance
             }
