@@ -20,6 +20,7 @@ import app.ktsec1.ui.screens.ProductScreen
 import app.ktsec1.ui.screens.ProductViewModel
 import app.ktsec1.ui.screens.AuthNavigation
 import app.ktsec1.ui.screens.MainAppScreen
+import app.ktsec1.ui.screens.MainAppWithNavigation
 import app.ktsec1.ui.viewmodel.AuthViewModel
 import app.ktsec1.ui.theme.KtSec1Theme
 import kotlinx.coroutines.launch
@@ -79,7 +80,7 @@ fun AppNavigation(
         LaunchedEffect(Unit) {
             onAppStart()
         }
-        MainAppScreen(
+        MainAppWithNavigation(
             authViewModel = authViewModel,
             productViewModel = productViewModel
         )
