@@ -22,4 +22,16 @@ interface UserDAO {
 
     @Query("SELECT COUNT(*) FROM users WHERE email = :email")
     suspend fun isEmailTaken(email: String): Int
+
+    @Query("UPDATE users SET username = :newUsername WHERE username = :currentUsername")
+    suspend fun updateUsername(currentUsername: String, newUsername: String)
+
+    @Query("UPDATE users SET password = :newPassword WHERE username = :username")
+    suspend fun updatePassword(username: String, newPassword: String)
+
+    @Query("UPDATE users SET profileImageUri = :imageUri WHERE username = :username")
+    suspend fun updateProfileImage(username: String, imageUri: String?)
+
+    @Query("SELECT * FROM users WHERE username = :username")
+    suspend fun getUser(username: String): User?
 }
