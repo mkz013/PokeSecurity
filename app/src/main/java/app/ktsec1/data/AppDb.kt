@@ -9,7 +9,7 @@ import app.ktsec1.data.dao.UserDAO
 import app.ktsec1.data.model.Product
 import app.ktsec1.data.model.User
 
-@Database(entities = [Product::class, User::class], version = 2, exportSchema = false)
+@Database(entities = [Product::class, User::class], version = 3, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
 
     abstract fun productDao(): ProductDAO
