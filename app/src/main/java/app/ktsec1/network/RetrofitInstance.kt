@@ -16,6 +16,7 @@ object RetrofitInstance {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .client(SecureOkHttpClient.client)
             .build()
     }
 
