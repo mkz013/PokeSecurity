@@ -6,11 +6,12 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ktsec1.ui.viewmodel.AuthViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -26,6 +27,11 @@ fun MainAppWithNavigation(
             title = "Main",
             selectedIcon = Icons.Filled.Home,
             unselectedIcon = Icons.Outlined.Home
+        ),
+        NavigationItem(
+            title="Pokémon Battle",
+            selectedIcon = Icons.Filled.PlayArrow,
+            unselectedIcon = Icons.Outlined.PlayArrow
         ),
         NavigationItem(
             title = "Profile",
@@ -83,6 +89,19 @@ fun MainAppWithNavigation(
                 }
             }
             1 -> {
+                // Pokémon Battle Screen
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                ) {
+                    TopAppBar(
+                        title = { Text("Pokémon Battle") }
+                    )
+                    PokemonBattleScreen()
+                }
+            }
+            2 -> {
                 // Profile Screen
                 Column(
                     modifier = Modifier
