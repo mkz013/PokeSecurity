@@ -16,10 +16,8 @@ import app.ktsec1.data.repository.AuthRepository
 import app.ktsec1.data.session.SessionManager
 import app.ktsec1.data.source.LocalProductDataSource
 import app.ktsec1.data.source.RemoteProductDataSource
-import app.ktsec1.ui.screens.ProductScreen
 import app.ktsec1.ui.screens.ProductViewModel
 import app.ktsec1.ui.screens.AuthNavigation
-import app.ktsec1.ui.screens.MainAppScreen
 import app.ktsec1.ui.screens.MainAppWithNavigation
 import app.ktsec1.ui.viewmodel.AuthViewModel
 import app.ktsec1.ui.theme.KtSec1Theme

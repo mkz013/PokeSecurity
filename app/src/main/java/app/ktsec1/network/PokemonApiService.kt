@@ -1,6 +1,5 @@
 package app.ktsec1.network
 
-import app.ktsec1.network.PokemonListResponse
 import retrofit2.http.GET
 import retrofit2.http.Path
 

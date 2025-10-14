@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.ktsec1.ui.viewmodel.AuthViewModel
+import androidx.compose.runtime.collectAsState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,6 +91,7 @@ fun MainAppWithNavigation(
             }
             1 -> {
                 // Pokémon Battle Screen
+                val products by productViewModel.products.collectAsState()
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -98,7 +100,7 @@ fun MainAppWithNavigation(
                     TopAppBar(
                         title = { Text("Pokémon Battle") }
                     )
-                    PokemonBattleScreen()
+                    PokemonBattleScreen(pokemons = products)
                 }
             }
             2 -> {

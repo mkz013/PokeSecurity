@@ -1,6 +1,5 @@
 package app.ktsec1.network
 
-    import app.ktsec1.data.model.Product
     import com.squareup.moshi.Json
 
     data class PokemonListResponse(
