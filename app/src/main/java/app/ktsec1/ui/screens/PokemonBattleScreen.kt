@@ -15,12 +15,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.collectAsState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PokemonBattleScreen(
-    pokemons: List<Product>
+    productViewModel: ProductViewModel
 ) {
+    val products by productViewModel.products.collectAsState()
+    val battleResult by productViewModel.battleResult.collectAsState()
+    val isBattling by productViewModel.isBattling.collectAsState()
+
     Column(modifier = Modifier.padding(16.dp)) {
         Text(
             text = "Select Pokémon!",
@@ -28,13 +33,16 @@ fun PokemonBattleScreen(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 16.dp)
         )
-        PokemonSelectionMenu(pokemons = pokemons)
+        PokemonSelectionMenu(pokemons = products, productViewModel = productViewModel, battleResult = battleResult, isBattling = isBattling)
     }
 }
 
 @Composable
 fun PokemonSelectionMenu(
     pokemons: List<Product>,
+    productViewModel: ProductViewModel,
+    battleResult: String?,
+    isBattling: Boolean
 ) {
     var playerPokemon by remember { mutableStateOf<Product?>(null) }
     var opponentPokemon by remember { mutableStateOf<Product?>(null) }
@@ -59,6 +67,63 @@ fun PokemonSelectionMenu(
                     opponentPokemon = selected
                 }
             )
+        }
+
+        else -> {
+            // Both pokemons selected — show start button and, after pressing, show result from ViewModel
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    "Player: ${playerPokemon?.name?.replaceFirstChar { it.uppercase() }}",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    "Opponent: ${opponentPokemon?.name?.replaceFirstChar { it.uppercase() }}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
+
+                if (battleResult == null && !isBattling) {
+                    Button(onClick = {
+                        // Start battle via ViewModel which will fetch details and compute winner
+                        productViewModel.startBattle(playerPokemon!!.id, opponentPokemon!!.id)
+                    }) {
+                        Text("Start the battle")
+                    }
+                } else if (isBattling) {
+                    // simple loading indicator
+                    CircularProgressIndicator()
+                } else {
+                    Text(
+                        battleResult ?: "",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 12.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row {
+                        Button(onClick = {
+                            // Reset selections and clear ViewModel result
+                            playerPokemon = null
+                            opponentPokemon = null
+                            productViewModel.clearBattleResult()
+                        }) {
+                            Text("Choose again")
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Button(onClick = {
+                            // Close result but keep selections
+                            productViewModel.clearBattleResult()
+                        }) {
+                            Text("Close")
+                        }
+                    }
+                }
+            }
         }
     }
 }
