@@ -98,7 +98,10 @@ fun MainAppWithNavigation(
                     TopAppBar(
                         title = { Text("Pokémon Battle") }
                     )
-                    PokemonBattleScreen(productViewModel = productViewModel)
+                    PokemonBattleScreen(
+                        productViewModel = productViewModel,
+                        onExitToMainMenu = { selectedTab = 0 }
+                    )
                 }
             }
             2 -> {
