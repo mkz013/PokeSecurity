@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,11 +79,21 @@ fun PokemonSelectionMenu(
                 )
 
                 if (battleResult == null && !isBattling) {
-                    Button(onClick = {
-                        // Start battle via ViewModel which will fetch details and compute winner
-                        productViewModel.startBattle(playerPokemon!!.id, opponentPokemon!!.id)
-                    }) {
-                        Text("Start the battle")
+                    Button(
+                        onClick = {
+                            // Start battle via ViewModel which will fetch details and compute winner
+                            productViewModel.startBattle(playerPokemon!!.id, opponentPokemon!!.id)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)) // Green
+                    ) {
+                        Text(
+                            text = "Start the battle",
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                 } else if (isBattling) {
                     // simple loading indicator
