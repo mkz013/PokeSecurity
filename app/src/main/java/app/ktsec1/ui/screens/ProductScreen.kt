@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +38,13 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
     private val _isLoadingDetail = MutableStateFlow(false)
     val isLoadingDetail: StateFlow<Boolean> = _isLoadingDetail.asStateFlow()
 
+    // New: battle result and loading state
+    private val _battleResult = MutableStateFlow<String?>(null)
+    val battleResult: StateFlow<String?> = _battleResult.asStateFlow()
+
+    private val _isBattling = MutableStateFlow(false)
+    val isBattling: StateFlow<Boolean> = _isBattling.asStateFlow()
+
     fun fetchPokemonDetail(id: Int) {
         viewModelScope.launch {
             try {
@@ -53,6 +61,25 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
     fun clearPokemonDetail() {
         _pokemonDetail.value = null
     }
+
+    // Start a battle using repository's determineBattleWinner(). Updates battleResult when done.
+    fun startBattle(playerId: Int, opponentId: Int) {
+        viewModelScope.launch {
+            try {
+                _isBattling.value = true
+                _battleResult.value = repository.determineBattleWinner(playerId, opponentId)
+            } catch (e: Exception) {
+                _battleResult.value = "Error: ${e.message}"
+            } finally {
+                _isBattling.value = false
+            }
+        }
+    }
+
+    fun clearBattleResult() {
+        _battleResult.value = null
+        _isBattling.value = false
+    }
 }
 
 @Composable
@@ -60,6 +87,9 @@ fun ProductScreen(viewModel: ProductViewModel) {
     val products by viewModel.products.collectAsState()
     val pokemonDetail by viewModel.pokemonDetail.collectAsState()
     val isLoadingDetail by viewModel.isLoadingDetail.collectAsState()
+    // Collect the battle states
+    val battleResult by viewModel.battleResult.collectAsState()
+    val isBattling by viewModel.isBattling.collectAsState()
     var selectedProduct by remember { mutableStateOf<Product?>(null) }
 
     Column(modifier = Modifier.padding(16.dp)) {
@@ -69,6 +99,40 @@ fun ProductScreen(viewModel: ProductViewModel) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 16.dp)
         )
+
+        // Show battle status if there's activity
+        if (isBattling || battleResult != null) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                )
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    if (isBattling) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp))
+                            Text("Battle in progress...")
+                        }
+                    } else if (battleResult != null) {
+                        Text(
+                            text = battleResult!!,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        TextButton(onClick = { viewModel.clearBattleResult() }) {
+                            Text("Clear")
+                        }
+                    }
+                }
+            }
+        }
+
         ProductList(
             products = products,
             onProductClick = { product ->
