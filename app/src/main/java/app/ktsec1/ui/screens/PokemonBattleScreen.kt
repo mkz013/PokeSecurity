@@ -27,12 +27,6 @@ fun PokemonBattleScreen(
     val isBattling by productViewModel.isBattling.collectAsState()
 
     Column(modifier = Modifier.padding(16.dp)) {
-        Text(
-            text = "Select Pokémon!",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
         PokemonSelectionMenu(pokemons = products, productViewModel = productViewModel, battleResult = battleResult, isBattling = isBattling)
     }
 }
