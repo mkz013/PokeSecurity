@@ -21,14 +21,21 @@ import androidx.compose.ui.graphics.Color
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PokemonBattleScreen(
-    productViewModel: ProductViewModel
+    productViewModel: ProductViewModel,
+    onExitToMainMenu: () -> Unit
 ) {
     val products by productViewModel.products.collectAsState()
     val battleResult by productViewModel.battleResult.collectAsState()
     val isBattling by productViewModel.isBattling.collectAsState()
 
     Column(modifier = Modifier.padding(16.dp)) {
-        PokemonSelectionMenu(pokemons = products, productViewModel = productViewModel, battleResult = battleResult, isBattling = isBattling)
+        PokemonSelectionMenu(
+            pokemons = products,
+            productViewModel = productViewModel,
+            battleResult = battleResult,
+            isBattling = isBattling,
+            onExitToMainMenu = onExitToMainMenu
+        )
     }
 }
 
@@ -37,11 +44,11 @@ fun PokemonSelectionMenu(
     pokemons: List<Product>,
     productViewModel: ProductViewModel,
     battleResult: String?,
-    isBattling: Boolean
+    isBattling: Boolean,
+    onExitToMainMenu: () -> Unit
 ) {
     var playerPokemon by remember { mutableStateOf<Product?>(null) }
     var opponentPokemon by remember { mutableStateOf<Product?>(null) }
-
 
     when {
         playerPokemon == null -> {
@@ -109,22 +116,37 @@ fun PokemonSelectionMenu(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Row {
-                        Button(onClick = {
-                            // Reset selections and clear ViewModel result
-                            playerPokemon = null
-                            opponentPokemon = null
-                            productViewModel.clearBattleResult()
-                        }) {
+                        Button(
+                            onClick = {
+                                // Reset selections and clear ViewModel result
+                                playerPokemon = null
+                                opponentPokemon = null
+                                productViewModel.clearBattleResult()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+                        ) {
                             Text("Choose again")
                         }
+                    }
 
-                        Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                        Button(onClick = {
-                            // Close result but keep selections
-                            productViewModel.clearBattleResult()
-                        }) {
-                            Text("Close")
+                    Row {
+                        Button(
+                            onClick = {
+                                // Clear battle results and exit to the main menu
+                                productViewModel.clearBattleResult()
+                                onExitToMainMenu()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+                        ) {
+                            Text("Close and exit to the main menu")
                         }
                     }
                 }
