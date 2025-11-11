@@ -77,28 +77,30 @@ fun PokemonSelectionMenu(
         }
 
         else -> {
-            // Both pokemons selected — show two cards side-by-side, then the start/result UI
+            // Both pokemons selected — show either the pre-battle two cards and start button,
+            // or, after the battle finished, show Winner and the winner's card.
             Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        // add horizontal padding so cards sit further from the screen edges
-                        .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
-                    // center the two cards and keep a small gap between them
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Reuse PokemonCard from ProductScreen.kt
-                    PokemonCard(pokemon = playerPokemon!!, label = "Player")
 
-                    // spacer between cards: twice the 12.dp vertical spacer used elsewhere
-                    Spacer(modifier = Modifier.width(24.dp))
-
-                    PokemonCard(pokemon = opponentPokemon!!, label = "Opponent")
-                }
-
-                // Buttons / result UI
                 if (battleResult == null && !isBattling) {
+                    // pre-battle: display both cards side-by-side
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            // add horizontal padding so cards sit further from the screen edges
+                            .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
+                        // center the two cards and keep a small gap between them
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PokemonCard(pokemon = playerPokemon!!, label = "Player")
+
+                        // spacer between cards: twice the 12.dp vertical spacer used elsewhere
+                        Spacer(modifier = Modifier.width(48.dp))
+
+                        PokemonCard(pokemon = opponentPokemon!!, label = "Opponent")
+                    }
+
+                    // Start button (still pre-battle)
                     Button(
                         onClick = {
                             // Start battle via ViewModel which will fetch details and compute winner
@@ -116,51 +118,118 @@ fun PokemonSelectionMenu(
                         )
                     }
                 } else if (isBattling) {
-                    // simple loading indicator
-                    CircularProgressIndicator()
+                    // show a centered loading indicator while battling
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 } else {
-                    Text(
-                        battleResult ?: "",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 12.dp)
-                    )
+                    // battle finished: battleResult != null and not isBattling
+                    // Parse battleResult to determine the winner (Player/Opponent/Draw)
+                    val winnerType = when {
+                        battleResult?.startsWith("Player") == true -> "player"
+                        battleResult?.startsWith("Opponent") == true -> "opponent"
+                        battleResult?.startsWith("Draw") == true -> "draw"
+                        else -> "unknown"
+                    }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    when (winnerType) {
+                        "player" -> {
+                            Text(
+                                text = "Winner",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            )
 
-                    Row {
-                        Button(
-                            onClick = {
-                                // Reset selections and clear ViewModel result
-                                playerPokemon = null
-                                opponentPokemon = null
-                                productViewModel.clearBattleResult()
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
-                        ) {
-                            Text("Choose again")
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            // show only the player's card
+                            WinnerPokemonCard(pokemon = playerPokemon!!)
+                        }
+
+                        "opponent" -> {
+                            Text(
+                                text = "Winner",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            // show only the opponent's card
+                            WinnerPokemonCard(pokemon = opponentPokemon!!)
+                        }
+
+                        "draw" -> {
+                            Text(
+                                text = "Draw",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                WinnerPokemonCard(pokemon = playerPokemon!!)
+                                Spacer(modifier = Modifier.width(24.dp))
+                                WinnerPokemonCard(pokemon = opponentPokemon!!)
+                            }
+                        }
+
+                        else -> {
+                            // unknown case: show a Winner header but do not display the raw battleResult text
+                            Text(
+                                text = "Winner",
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            )
                         }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Row {
-                        Button(
-                            onClick = {
-                                // Clear battle results and exit to the main menu
-                                productViewModel.clearBattleResult()
-                                onExitToMainMenu()
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
-                        ) {
-                            Text("Close and exit to the main menu")
-                        }
+                    // Buttons below the winner display: choose again and exit
+                    Button(
+                        onClick = {
+                            // Reset selections and clear ViewModel result
+                            // Clear local selections so user can choose new pokemons
+                            // and clear ViewModel result too
+                            playerPokemon = null
+                            opponentPokemon = null
+                            productViewModel.clearBattleResult()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+                    ) {
+                        Text("Choose again")
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = {
+                            // Clear battle results and exit to the main menu
+                            productViewModel.clearBattleResult()
+                            // clear local selections as well
+                            playerPokemon = null
+                            opponentPokemon = null
+                            onExitToMainMenu()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+                    ) {
+                        Text("Close and exit to the main menu")
                     }
                 }
             }
@@ -198,6 +267,39 @@ fun PokemonCard(pokemon: Product, label: String) {
                     painter = rememberAsyncImagePainter(imageUrl),
                     contentDescription = pokemon.name,
                     modifier = Modifier.size(130.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Text(
+                pokemon.name.replaceFirstChar { it.uppercase() },
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+@Composable
+fun WinnerPokemonCard(pokemon: Product) {
+    // Similar to PokemonCard but without the label at the top
+    Card(
+        modifier = Modifier.size(width = 170.dp, height = 240.dp),
+        elevation = CardDefaults.cardElevation(10.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(8.dp))
+
+            Crossfade(targetState = pokemon.imageUrl) { imageUrl ->
+                Image(
+                    painter = rememberAsyncImagePainter(imageUrl),
+                    contentDescription = pokemon.name,
+                    modifier = Modifier.size(150.dp),
                     contentScale = ContentScale.Fit
                 )
             }
