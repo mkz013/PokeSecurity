@@ -82,12 +82,17 @@ fun PokemonSelectionMenu(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        // add horizontal padding so cards sit further from the screen edges
+                        .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
+                    // center the two cards and keep a small gap between them
+                    horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Reuse PokemonCard from ProductScreen.kt
                     PokemonCard(pokemon = playerPokemon!!, label = "Player")
+
+                    // spacer between cards: twice the 12.dp vertical spacer used elsewhere
+                    Spacer(modifier = Modifier.width(24.dp))
 
                     PokemonCard(pokemon = opponentPokemon!!, label = "Opponent")
                 }
