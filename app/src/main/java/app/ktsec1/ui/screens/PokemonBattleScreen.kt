@@ -1,5 +1,7 @@
 package app.ktsec1.ui.screens
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import coil.compose.rememberAsyncImagePainter
+import androidx.compose.ui.layout.ContentScale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,19 +77,22 @@ fun PokemonSelectionMenu(
         }
 
         else -> {
-            // Both pokemons selected — show start button and, after pressing, show result from ViewModel
+            // Both pokemons selected — show two cards side-by-side, then the start/result UI
             Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    "Player: ${playerPokemon?.name?.replaceFirstChar { it.uppercase() }}",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    "Opponent: ${opponentPokemon?.name?.replaceFirstChar { it.uppercase() }}",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Reuse PokemonCard from ProductScreen.kt
+                    PokemonCard(pokemon = playerPokemon!!, label = "Player")
 
+                    PokemonCard(pokemon = opponentPokemon!!, label = "Opponent")
+                }
+
+                // Buttons / result UI
                 if (battleResult == null && !isBattling) {
                     Button(
                         onClick = {
@@ -163,6 +171,39 @@ fun PokemonList(
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items(pokemons) { pokemon ->
             ProductItem(product = pokemon, onClick = { onPokemonClick(pokemon) })
+        }
+    }
+}
+
+@Composable
+fun PokemonCard(pokemon: Product, label: String) {
+    Card(
+        modifier = Modifier.size(width = 150.dp, height = 220.dp),
+        elevation = CardDefaults.cardElevation(8.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.height(8.dp))
+
+            Crossfade(targetState = pokemon.imageUrl) { imageUrl ->
+                Image(
+                    painter = rememberAsyncImagePainter(imageUrl),
+                    contentDescription = pokemon.name,
+                    modifier = Modifier.size(130.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Text(
+                pokemon.name.replaceFirstChar { it.uppercase() },
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
