@@ -7,8 +7,8 @@ import androidx.room.PrimaryKey
 data class User(
     @PrimaryKey
     val username: String,
-    val password: String, // В реальном приложении пароль должен быть хеширован
+    val password: String,
     val email: String,
-    val profileImageUri: String? = null, // URI фото профиля
+    val profileImageUri: String? = null,
     val createdAt: Long = System.currentTimeMillis()
 )
