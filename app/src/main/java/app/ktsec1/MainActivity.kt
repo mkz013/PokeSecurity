@@ -43,7 +43,6 @@ class MainActivity : ComponentActivity() {
         val database = AppDb.getDatabase(this)
         val sessionManager = SessionManager(this)
 
-        // Инициализация репозиториев
         val localDataSource = LocalProductDataSource(database.productDao())
         val remoteDataSource = RemoteProductDataSource()
         productRepository = ProductRepository(localDataSource, remoteDataSource)

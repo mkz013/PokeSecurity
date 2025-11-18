@@ -49,7 +49,6 @@ fun ProfileScreen(
     val currentUser by authViewModel.currentUser.collectAsStateWithLifecycle()
     val profileUpdateState by authViewModel.profileUpdateState.collectAsStateWithLifecycle()
 
-    // Получаем контроллеры заранее в @Composable контексте
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
@@ -57,9 +56,7 @@ fun ProfileScreen(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         uri?.let {
-            // Проверяем, что URI не null и валиден
             try {
-                // Конвертируем URI в строку и сохраняем
                 val imageUriString = it.toString()
                 if (imageUriString.isNotEmpty()) {
                     authViewModel.updateProfileImage(imageUriString)
@@ -67,17 +64,14 @@ fun ProfileScreen(
                     authViewModel.updateProfileImage(null)
                 }
             } catch (e: Exception) {
-                // Логируем ошибку для отладки
                 println("Error selecting image: ${e.message}")
                 authViewModel.updateProfileImage(null)
             }
         } ?: run {
-            // Если URI null, очищаем изображение профиля
             authViewModel.updateProfileImage(null)
         }
     }
 
-    // Диалог выбора источника изображения
     if (showImageSourceDialog) {
         AlertDialog(
             onDismissRequest = { showImageSourceDialog = false },
@@ -87,7 +81,6 @@ fun ProfileScreen(
                 TextButton(
                     onClick = {
                         showImageSourceDialog = false
-                        // Запускаем выбор из галереи с поддержкой всех форматов изображений
                         imagePickerLauncher.launch("image/*")
                     }
                 ) {
@@ -351,7 +344,6 @@ fun ProfileScreen(
                         ),
                         keyboardActions = KeyboardActions(
                             onNext = {
-                                // Переход к следующему полю при нажатии "Далее"
                                 confirmPasswordFocusRequester.requestFocus()
                             }
                         )
@@ -373,7 +365,6 @@ fun ProfileScreen(
                         ),
                         keyboardActions = KeyboardActions(
                             onDone = {
-                                // Скрыть клавиатуру при нажатии "Готово"
                                 keyboardController?.hide()
                                 focusManager.clearFocus()
                             }
