@@ -32,6 +32,8 @@ fun PokemonBattleScreen(
     val products by productViewModel.products.collectAsState()
     val battleResult by productViewModel.battleResult.collectAsState()
     val isBattling by productViewModel.isBattling.collectAsState()
+    val battleWinnerId by productViewModel.battleWinnerId.collectAsState()
+    val isDraw by productViewModel.isDraw.collectAsState()
 
     Column(modifier = Modifier.padding(16.dp)) {
         PokemonSelectionMenu(
@@ -39,6 +41,8 @@ fun PokemonBattleScreen(
             productViewModel = productViewModel,
             battleResult = battleResult,
             isBattling = isBattling,
+            battleWinnerId = battleWinnerId,
+            isDraw = isDraw,
             onExitToMainMenu = onExitToMainMenu
         )
     }
@@ -50,6 +54,8 @@ fun PokemonSelectionMenu(
     productViewModel: ProductViewModel,
     battleResult: String?,
     isBattling: Boolean,
+    battleWinnerId: Int?,
+    isDraw: Boolean,
     onExitToMainMenu: () -> Unit
 ) {
     var playerPokemon by remember { mutableStateOf<Product?>(null) }
@@ -79,6 +85,11 @@ fun PokemonSelectionMenu(
         else -> {
             // Both pokemons selected — show either the pre-battle two cards and start button,
             // or, after the battle finished, show Winner and the winner's card.
+            // Capture non-null selections into local vals to avoid repeated !! and to make
+            // the UI stable across recompositions.
+            val player = playerPokemon!!
+            val opponent = opponentPokemon!!
+
             Column(modifier = Modifier.fillMaxWidth()) {
 
                 if (battleResult == null && !isBattling) {
@@ -92,19 +103,19 @@ fun PokemonSelectionMenu(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        PokemonCard(pokemon = playerPokemon!!, label = "Player")
+                        PokemonCard(pokemon = player, label = "Player")
 
                         // spacer between cards: twice the 12.dp vertical spacer used elsewhere
                         Spacer(modifier = Modifier.width(48.dp))
 
-                        PokemonCard(pokemon = opponentPokemon!!, label = "Opponent")
+                        PokemonCard(pokemon = opponent, label = "Opponent")
                     }
 
                     // Start button (still pre-battle)
                     Button(
                         onClick = {
                             // Start battle via ViewModel which will fetch details and compute winner
-                            productViewModel.startBattle(playerPokemon!!.id, opponentPokemon!!.id)
+                            productViewModel.startBattle(player.id, opponent.id)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -124,73 +135,131 @@ fun PokemonSelectionMenu(
                     }
                 } else {
                     // battle finished: battleResult != null and not isBattling
-                    // Parse battleResult to determine the winner (Player/Opponent/Draw)
-                    val winnerType = when {
-                        battleResult?.startsWith("Player") == true -> "player"
-                        battleResult?.startsWith("Opponent") == true -> "opponent"
-                        battleResult?.startsWith("Draw") == true -> "draw"
-                        else -> "unknown"
-                    }
 
-                    when (winnerType) {
-                        "player" -> {
-                            Text(
-                                text = "Winner",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.align(Alignment.CenterHorizontally)
-                            )
+                    // First check for explicit error
+                    if (battleResult?.startsWith("Error", ignoreCase = true) == true) {
+                        Text(
+                            text = "Error",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                            // show only the player's card (centered)
-                            WinnerPokemonCard(pokemon = playerPokemon!!, modifier = Modifier.align(Alignment.CenterHorizontally))
+                        Text(
+                            text = battleResult ?: "Unknown error",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.Red,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Re-show both cards and allow retry
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PokemonCard(pokemon = player, label = "Player")
+                            Spacer(modifier = Modifier.width(48.dp))
+                            PokemonCard(pokemon = opponent, label = "Opponent")
                         }
 
-                        "opponent" -> {
-                            Text(
-                                text = "Winner",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.align(Alignment.CenterHorizontally)
-                            )
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            // show only the opponent's card (centered)
-                            WinnerPokemonCard(pokemon = opponentPokemon!!, modifier = Modifier.align(Alignment.CenterHorizontally))
+                        Button(
+                            onClick = {
+                                productViewModel.startBattle(player.id, opponent.id)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
+                        ) {
+                            Text("Retry")
                         }
 
-                        "draw" -> {
-                            Text(
-                                text = "Draw",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.align(Alignment.CenterHorizontally)
-                            )
+                    } else if (isDraw) {
+                        // Draw: show header and both cards
+                        Text(
+                            text = "Draw",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                WinnerPokemonCard(pokemon = playerPokemon!!)
-                                Spacer(modifier = Modifier.width(24.dp))
-                                WinnerPokemonCard(pokemon = opponentPokemon!!)
-                            }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            WinnerPokemonCard(pokemon = player)
+                            Spacer(modifier = Modifier.width(24.dp))
+                            WinnerPokemonCard(pokemon = opponent)
                         }
 
-                        else -> {
-                            // unknown case: show a Winner header but do not display the raw battleResult text
-                            Text(
-                                text = "Winner",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.align(Alignment.CenterHorizontally)
-                            )
+                    } else if (battleWinnerId == player.id) {
+                        // Player won
+                        Text(
+                            text = "Winner",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Resolve the Product to render: prefer the pokemons list (fresh), fallback to the local selection
+                        val winnerProduct: Product? = pokemons.firstOrNull { it.id == battleWinnerId } ?: player
+
+                        if (winnerProduct != null) {
+                            WinnerPokemonCard(pokemon = winnerProduct, modifier = Modifier.align(Alignment.CenterHorizontally))
+                        } else {
+                            // As a fallback, show the player's small card so UI doesn't become empty
+                            PokemonCard(pokemon = player, label = "Player")
                         }
+
+                    } else if (battleWinnerId == opponent.id) {
+                        // Opponent won
+                        Text(
+                            text = "Winner",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        val winnerProduct: Product? = pokemons.firstOrNull { it.id == battleWinnerId } ?: opponent
+
+                        if (winnerProduct != null) {
+                            WinnerPokemonCard(pokemon = winnerProduct, modifier = Modifier.align(Alignment.CenterHorizontally))
+                        } else {
+                            PokemonCard(pokemon = opponent, label = "Opponent")
+                        }
+
+                    } else {
+                        // Unexpected: fallback to showing raw result so it's visible for debugging
+                        Text(
+                            text = "Winner",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = battleResult ?: "No result",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
