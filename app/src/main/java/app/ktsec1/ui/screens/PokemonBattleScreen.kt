@@ -143,8 +143,8 @@ fun PokemonSelectionMenu(
 
                             Spacer(modifier = Modifier.height(8.dp))
 
-                            // show only the player's card
-                            WinnerPokemonCard(pokemon = playerPokemon!!)
+                            // show only the player's card (centered)
+                            WinnerPokemonCard(pokemon = playerPokemon!!, modifier = Modifier.align(Alignment.CenterHorizontally))
                         }
 
                         "opponent" -> {
@@ -157,8 +157,8 @@ fun PokemonSelectionMenu(
 
                             Spacer(modifier = Modifier.height(8.dp))
 
-                            // show only the opponent's card
-                            WinnerPokemonCard(pokemon = opponentPokemon!!)
+                            // show only the opponent's card (centered)
+                            WinnerPokemonCard(pokemon = opponentPokemon!!, modifier = Modifier.align(Alignment.CenterHorizontally))
                         }
 
                         "draw" -> {
@@ -283,10 +283,10 @@ fun PokemonCard(pokemon: Product, label: String) {
 }
 
 @Composable
-fun WinnerPokemonCard(pokemon: Product) {
+fun WinnerPokemonCard(pokemon: Product, modifier: Modifier = Modifier) {
     // Similar to PokemonCard but without the label at the top
     Card(
-        modifier = Modifier.size(width = 170.dp, height = 240.dp),
+        modifier = modifier.size(width = 170.dp, height = 240.dp),
         elevation = CardDefaults.cardElevation(10.dp)
     ) {
         Column(
