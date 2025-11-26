@@ -41,7 +41,7 @@ class AuthRepository(
             return AuthResult.Error("Please enter a valid email")
         }
 
-        // Проверка на существование пользователя
+
         if (userDAO.isUsernameTaken(username) > 0) {
             return AuthResult.Error("A user with this username already exists")
         }
@@ -136,9 +136,9 @@ class AuthRepository(
         }
 
         return try {
-            // Дополнительная валидация URI
+
             if (imageUri != null && imageUri.isNotBlank()) {
-                // Проверяем, что URI имеет правильный формат
+
                 if (!imageUri.startsWith("content://") && !imageUri.startsWith("file://")) {
                     return AuthResult.Error("Invalid image format. Please select a valid image file.")
                 }

@@ -128,7 +128,6 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
                 is AuthResult.Success -> {
                     _profileUpdateState.value = ProfileUpdateState.Success("Profile image updated successfully")
                     _currentUser.value = result.user
-                    // Принудительно обновляем данные пользователя
                     loadCurrentUser()
                 }
                 is AuthResult.Error -> {
@@ -142,7 +141,6 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
         _profileUpdateState.value = ProfileUpdateState.Idle
     }
 
-    // Публичный метод для принудительного обновления данных пользователя
     fun refreshCurrentUser() {
         loadCurrentUser()
     }
