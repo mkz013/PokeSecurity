@@ -10,6 +10,7 @@ import app.ktsec1.data.model.User
 import app.ktsec1.data.repository.AuthRepository
 import app.ktsec1.data.repository.AuthResult
 import app.ktsec1.util.SecureImageStorage
+import app.ktsec1.util.RootCheck
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +35,9 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
 
     private val _profileUpdateState = MutableStateFlow<ProfileUpdateState>(ProfileUpdateState.Idle)
     val profileUpdateState: StateFlow<ProfileUpdateState> = _profileUpdateState.asStateFlow()
+
+    private val _isRooted = MutableStateFlow(false)
+    val isRooted: StateFlow<Boolean> = _isRooted.asStateFlow()
 
     init {
         checkLoginStatus()
@@ -218,6 +222,37 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
 
     fun clearProfileUpdateState() {
         _profileUpdateState.value = ProfileUpdateState.Idle
+    }
+
+    /**
+     * Checks if the device is rooted and updates the isRooted state
+     */
+    fun checkRoot(context: Context) {
+        viewModelScope.launch {
+            val isDeviceRooted = withContext(Dispatchers.IO) {
+                RootCheck.isDeviceRooted(context)
+            }
+            _isRooted.value = isDeviceRooted
+        }
+    }
+
+    /**
+     * Helper function to determine if the app should be blocked due to root
+     */
+    fun shouldBlockForRoot(): Boolean = _isRooted.value
+
+    /**
+     * For demo/testing purposes: Force enable root blocking
+     */
+    fun enableRootBlockingDemo() {
+        _isRooted.value = true
+    }
+
+    /**
+     * For demo/testing purposes: Disable root blocking
+     */
+    fun disableRootBlockingDemo() {
+        _isRooted.value = false
     }
 
     private fun deleteTempPhotoFile(tempFilePath: String?) {
