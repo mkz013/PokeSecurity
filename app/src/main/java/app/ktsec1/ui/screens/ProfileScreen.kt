@@ -1,6 +1,7 @@
 package app.ktsec1.ui.screens
 
 import android.net.Uri
+import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -28,11 +29,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.ktsec1.ui.viewmodel.AuthViewModel
 import app.ktsec1.ui.viewmodel.ProfileUpdateState
-import coil.compose.AsyncImage
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
+import app.ktsec1.util.SecureImageStorage
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.produceState
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,57 +53,47 @@ fun ProfileScreen(
     var confirmPassword by remember { mutableStateOf("") }
     var showEditUsername by remember { mutableStateOf(false) }
     var showEditPassword by remember { mutableStateOf(false) }
-    var showImageSourceDialog by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
     val currentUser by authViewModel.currentUser.collectAsStateWithLifecycle()
     val profileUpdateState by authViewModel.profileUpdateState.collectAsStateWithLifecycle()
 
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
-    val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let {
-            try {
-                val imageUriString = it.toString()
-                if (imageUriString.isNotEmpty()) {
-                    authViewModel.updateProfileImage(imageUriString)
-                } else {
-                    authViewModel.updateProfileImage(null)
-                }
-            } catch (e: Exception) {
-                println("Error selecting image: ${e.message}")
-                authViewModel.updateProfileImage(null)
-            }
-        } ?: run {
-            authViewModel.updateProfileImage(null)
+    var tempPhotoPath by remember { mutableStateOf<String?>(null) }
+    var photoUri by remember { mutableStateOf<Uri?>(null) }
+    val lastPhotoPath = tempPhotoPath
+
+    fun preparePhotoUri(): Uri {
+        val cameraDir = File(context.cacheDir, "camera")
+        if (!cameraDir.exists()) {
+            cameraDir.mkdirs()
         }
+        val photoFile = File(cameraDir, "profile_photo_${System.currentTimeMillis()}.jpg")
+        tempPhotoPath = photoFile.absolutePath
+        photoUri = FileProvider.getUriForFile(
+            context,
+            "app.ktsec1.fileprovider",
+            photoFile
+        )
+        return photoUri!!
     }
 
-    if (showImageSourceDialog) {
-        AlertDialog(
-            onDismissRequest = { showImageSourceDialog = false },
-            title = { Text("Select Image Source") },
-            text = { Text("Choose how you want to add your profile photo") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showImageSourceDialog = false
-                        imagePickerLauncher.launch("image/*")
-                    }
-                ) {
-                    Text("Gallery")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showImageSourceDialog = false }
-                ) {
-                    Text("Cancel")
-                }
-            }
-        )
+    // Camera launcher for taking pictures
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val currentTempPath = tempPhotoPath
+        val currentPhotoUri = photoUri
+        if (success && currentPhotoUri != null) {
+            authViewModel.captureAndSaveProfilePhoto(context, currentPhotoUri, currentTempPath)
+        } else {
+            authViewModel.handlePhotoCaptureFailure(currentTempPath)
+        }
+        tempPhotoPath = null
+        tempPhotoPath?.let { _ -> }
+        currentTempPath?.let { _ -> }
     }
 
     LaunchedEffect(currentUser) {
@@ -125,12 +124,28 @@ fun ProfileScreen(
                 .size(120.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primaryContainer)
-                .clickable { showImageSourceDialog = true },
+                .clickable {
+                    // Launch camera to take a new photo
+                    cameraLauncher.launch(preparePhotoUri())
+                },
             contentAlignment = Alignment.Center
         ) {
-            currentUser?.profileImageUri?.let { imageUri ->
-                AsyncImage(
-                    model = imageUri,
+            // Load and display encrypted profile image
+            val encryptedPath = currentUser?.profileImageUri
+            val profileBitmap by produceState<Bitmap?>(initialValue = null, key1 = encryptedPath) {
+                value = null
+                if (!encryptedPath.isNullOrEmpty()) {
+                    value = withContext(Dispatchers.IO) {
+                        runCatching {
+                            SecureImageStorage.loadEncryptedImage(context, encryptedPath)
+                        }.getOrNull()
+                    }
+                }
+            }
+
+            profileBitmap?.let {
+                Image(
+                    bitmap = it.asImageBitmap(),
                     contentDescription = "Profile Image",
                     modifier = Modifier
                         .size(120.dp)
@@ -155,7 +170,7 @@ fun ProfileScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,
-                    contentDescription = "Change Photo",
+                    contentDescription = "Take Photo",
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -269,7 +284,6 @@ fun ProfileScreen(
                         ),
                         keyboardActions = KeyboardActions(
                             onDone = {
-                                // Скрыть клавиатуру при нажатии "Готово"
                                 keyboardController?.hide()
                                 focusManager.clearFocus()
                             }
