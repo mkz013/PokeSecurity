@@ -19,6 +19,7 @@ import app.ktsec1.data.source.RemoteProductDataSource
 import app.ktsec1.ui.screens.ProductViewModel
 import app.ktsec1.ui.screens.AuthNavigation
 import app.ktsec1.ui.screens.MainAppWithNavigation
+import app.ktsec1.ui.screens.RootBlockedScreen
 import app.ktsec1.ui.viewmodel.AuthViewModel
 import app.ktsec1.ui.theme.KtSec1Theme
 import kotlinx.coroutines.launch
@@ -71,9 +72,25 @@ fun AppNavigation(
     productViewModel: ProductViewModel,
     onAppStart: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val isLoggedIn by authViewModel.isLoggedIn.collectAsStateWithLifecycle()
+    val isRooted by authViewModel.isRooted.collectAsStateWithLifecycle()
 
-    if (isLoggedIn) {
+    // Check root status on app start
+    LaunchedEffect(Unit) {
+        authViewModel.checkRoot(context)
+    }
+
+    // If device is rooted, show blocking screen regardless of login status
+    if (isRooted) {
+        RootBlockedScreen(
+            authViewModel = authViewModel,
+            onDeviceNoLongerRooted = {
+                // Device is no longer rooted, continue normal flow
+                // No explicit navigation needed as the state change will trigger recomposition
+            }
+        )
+    } else if (isLoggedIn) {
         LaunchedEffect(Unit) {
             onAppStart()
         }
