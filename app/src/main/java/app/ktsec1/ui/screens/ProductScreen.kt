@@ -1,5 +1,6 @@
 package app.ktsec1.ui.screens
 
+    import android.util.Log
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -45,12 +46,20 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
     private val _isBattling = MutableStateFlow(false)
     val isBattling: StateFlow<Boolean> = _isBattling.asStateFlow()
 
+    // Reliable winner identifier and draw flag so UI can render the winner card deterministically
+    private val _battleWinnerId = MutableStateFlow<Int?>(null)
+    val battleWinnerId: StateFlow<Int?> = _battleWinnerId.asStateFlow()
+
+    private val _isDraw = MutableStateFlow(false)
+    val isDraw: StateFlow<Boolean> = _isDraw.asStateFlow()
+
     fun fetchPokemonDetail(id: Int) {
         viewModelScope.launch {
             try {
                 _isLoadingDetail.value = true
                 _pokemonDetail.value = repository.getPokemonDetail(id)
             } catch (e: Exception) {
+                // TODO: Implement proper e.message handling
                 _pokemonDetail.value = null
             } finally {
                 _isLoadingDetail.value = false
@@ -67,9 +76,35 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
         viewModelScope.launch {
             try {
                 _isBattling.value = true
-                _battleResult.value = repository.determineBattleWinner(playerId, opponentId)
+                // Clear previous flags immediately to avoid stale UI state
+                _battleWinnerId.value = null
+                _isDraw.value = false
+
+                val result = repository.determineBattleWinner(playerId, opponentId)
+                _battleResult.value = result
+
+                // Populate a typed winner id and draw flag to avoid relying on string parsing in UI
+                _isDraw.value = result.contains("Draw", ignoreCase = true)
+                when {
+                    result.contains("Player", ignoreCase = true) && result.contains("wins", ignoreCase = true) -> {
+                        _battleWinnerId.value = playerId
+                    }
+                    result.contains("Opponent", ignoreCase = true) && result.contains("wins", ignoreCase = true) -> {
+                        _battleWinnerId.value = opponentId
+                    }
+                    _isDraw.value -> {
+                        _battleWinnerId.value = null
+                    }
+                    else -> {
+                        _battleWinnerId.value = null
+                    }
+                }
+
+                Log.d("ProductViewModel", "startBattle: player=$playerId opponent=$opponentId result=$result winnerId=${_battleWinnerId.value} isDraw=${_isDraw.value}")
             } catch (e: Exception) {
                 _battleResult.value = "Error: ${e.message}"
+                _battleWinnerId.value = null
+                _isDraw.value = false
             } finally {
                 _isBattling.value = false
             }
@@ -79,6 +114,8 @@ class ProductViewModel(private val repository: ProductRepository) : ViewModel() 
     fun clearBattleResult() {
         _battleResult.value = null
         _isBattling.value = false
+        _battleWinnerId.value = null
+        _isDraw.value = false
     }
 }
 
@@ -215,5 +252,3 @@ fun ProductItem(
         }
     }
 }
-
-

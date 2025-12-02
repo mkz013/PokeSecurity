@@ -7,11 +7,11 @@ data class PokemonDetailResponse(
     @Json(name = "name") val name: String,
     @Json(name = "height") val height: Int,
     @Json(name = "weight") val weight: Int,
-    @Json(name = "base_experience") val baseExperience: Int?,
-    @Json(name = "abilities") val abilities: List<AbilitySlot>,
-    @Json(name = "stats") val stats: List<StatSlot>,
-    @Json(name = "types") val types: List<TypeSlot>,
-    @Json(name = "sprites") val sprites: Sprites
+    @Json(name = "base_experience") val baseExperience: Int? = null,
+    @Json(name = "abilities") val abilities: List<AbilitySlot> = emptyList(),
+    @Json(name = "stats") val stats: List<StatSlot> = emptyList(),
+    @Json(name = "types") val types: List<TypeSlot> = emptyList(),
+    @Json(name = "sprites") val sprites: Sprites? = null
 )
 
 data class AbilitySlot(
@@ -37,15 +37,15 @@ data class NamedResource(
 )
 
 data class Sprites(
-    @Json(name = "front_default") val frontDefault: String?,
-    @Json(name = "front_shiny") val frontShiny: String?,
-    @Json(name = "other") val other: OtherSprites?
+    @Json(name = "front_default") val frontDefault: String? = null,
+    @Json(name = "front_shiny") val frontShiny: String? = null,
+    @Json(name = "other") val other: OtherSprites? = null
 )
 
 data class OtherSprites(
-    @Json(name = "official-artwork") val officialArtwork: OfficialArtwork?
+    @Json(name = "official-artwork") val officialArtwork: OfficialArtwork? = null
 )
 
 data class OfficialArtwork(
-    @Json(name = "front_default") val frontDefault: String?
+    @Json(name = "front_default") val frontDefault: String? = null
 )
