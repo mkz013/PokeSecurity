@@ -94,8 +94,8 @@ fun PokemonDetailContent(
 
         // Pokemon Image
         AsyncImage(
-            model = detail.sprites.other?.officialArtwork?.frontDefault
-                ?: detail.sprites.frontDefault
+            model = detail.sprites?.other?.officialArtwork?.frontDefault
+                ?: detail.sprites?.frontDefault
                 ?: product.imageUrl,
             contentDescription = product.name,
             modifier = Modifier

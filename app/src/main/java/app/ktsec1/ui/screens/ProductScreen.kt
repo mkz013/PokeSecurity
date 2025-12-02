@@ -244,7 +244,7 @@ fun ProductItem(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = "$${String.format("UTF-8", product.price ?: 0.0)}",
+                    text = "$${String.format("%.2f", product.price ?: 0.0)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color(0xFF388E3C)
                 )
