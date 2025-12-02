@@ -3,6 +3,7 @@ package app.ktsec1.data.repository
 import app.ktsec1.data.dao.UserDAO
 import app.ktsec1.data.model.User
 import app.ktsec1.data.session.SessionManager
+import app.ktsec1.security.InsecureCrypto
 
 class AuthRepository(
     private val userDAO: UserDAO,
@@ -14,9 +15,10 @@ class AuthRepository(
             return AuthResult.Error("Please enter username and password")
         }
 
-        val user = userDAO.login(username, password)
+        val encryptedPassword = InsecureCrypto.encryptPassword(password)
+        val user = userDAO.login(username, encryptedPassword)
         return if (user != null) {
-            sessionManager.saveUserSession(user.username, user.email)
+            sessionManager.saveUserSession(user.username, user.email, encryptedPassword)
             AuthResult.Success(user)
         } else {
             AuthResult.Error("Invalid username or password")
@@ -51,9 +53,10 @@ class AuthRepository(
 
 
         return try {
-            val user = User(username = username, email = email, password = password)
+            val encryptedPassword = InsecureCrypto.encryptPassword(password)
+            val user = User(username = username, email = email, password = encryptedPassword)
             userDAO.registerUser(user)
-            sessionManager.saveUserSession(user.username, user.email)
+            sessionManager.saveUserSession(user.username, user.email, encryptedPassword)
             AuthResult.Success(user)
         } catch (e: Exception) {
             AuthResult.Error("Registration error: ${e.message}")
@@ -121,7 +124,9 @@ class AuthRepository(
         }
 
         return try {
-            userDAO.updatePassword(username, newPassword)
+            val encryptedPassword = InsecureCrypto.encryptPassword(newPassword)
+            userDAO.updatePassword(username, encryptedPassword)
+            sessionManager.saveUserSession(username, sessionManager.getEmail() ?: "", encryptedPassword)
             AuthResult.Success(userDAO.getUser(username)!!)
         } catch (e: Exception) {
             AuthResult.Error("Error updating password: ${e.message}")

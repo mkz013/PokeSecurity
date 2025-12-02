@@ -37,7 +37,7 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
 
     init {
         checkLoginStatus()
-        loadCurrentUser()
+        refreshCurrentUser()
     }
 
     fun login(username: String, password: String) {
@@ -47,6 +47,7 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
                 is AuthResult.Success -> {
                     _loginState.value = LoginState.Success
                     _isLoggedIn.value = true
+                    refreshCurrentUser()
                 }
                 is AuthResult.Error -> {
                     _loginState.value = LoginState.Error(result.message)
@@ -62,6 +63,7 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
                 is AuthResult.Success -> {
                     _registerState.value = RegisterState.Success
                     _isLoggedIn.value = true
+                    refreshCurrentUser()
                 }
                 is AuthResult.Error -> {
                     _registerState.value = RegisterState.Error(result.message)
@@ -75,6 +77,7 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
         _isLoggedIn.value = false
         _loginState.value = LoginState.Idle
         _registerState.value = RegisterState.Idle
+        _currentUser.value = null
     }
 
     fun clearLoginError() {
@@ -93,9 +96,12 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
         return authRepository.getCurrentUsername()
     }
 
-    private fun loadCurrentUser() {
+    fun refreshCurrentUser() {
         viewModelScope.launch {
-            _currentUser.value = authRepository.getCurrentUser()
+            val latestUser = withContext(Dispatchers.IO) {
+                authRepository.getCurrentUser()
+            }
+            _currentUser.value = latestUser
         }
     }
 
@@ -136,7 +142,7 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
                 is AuthResult.Success -> {
                     _profileUpdateState.value = ProfileUpdateState.Success("Profile image updated successfully")
                     _currentUser.value = result.user
-                    loadCurrentUser()
+                    refreshCurrentUser()
                 }
                 is AuthResult.Error -> {
                     _profileUpdateState.value = ProfileUpdateState.Error(result.message)
@@ -186,7 +192,7 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
                 is AuthResult.Success -> {
                     _profileUpdateState.value = ProfileUpdateState.Success("Profile photo captured and saved securely")
                     _currentUser.value = repoResult.user
-                    loadCurrentUser()
+                    refreshCurrentUser()
                     encryptedFilePath?.let { path ->
                         withContext(Dispatchers.IO) {
                             SecureImageStorage.cleanupOldImages(context, path)
@@ -212,10 +218,6 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
 
     fun clearProfileUpdateState() {
         _profileUpdateState.value = ProfileUpdateState.Idle
-    }
-
-    fun refreshCurrentUser() {
-        loadCurrentUser()
     }
 
     private fun deleteTempPhotoFile(tempFilePath: String?) {
