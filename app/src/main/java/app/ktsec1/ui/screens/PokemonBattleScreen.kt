@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import coil.compose.rememberAsyncImagePainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.clickable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,6 +50,28 @@ fun PokemonBattleScreen(
 }
 
 @Composable
+fun WinnerDetailLauncher(
+    product: Product?,
+    productViewModel: ProductViewModel,
+    onDismiss: () -> Unit
+) {
+    val pokemonDetail by productViewModel.pokemonDetail.collectAsState()
+    val isLoadingDetail by productViewModel.isLoadingDetail.collectAsState()
+
+    product?.let { p ->
+        ProductDetailDialog(
+            product = p,
+            pokemonDetail = pokemonDetail,
+            isLoading = isLoadingDetail,
+            onDismiss = {
+                onDismiss()
+                productViewModel.clearPokemonDetail()
+            }
+        )
+    }
+}
+
+@Composable
 fun PokemonSelectionMenu(
     pokemons: List<Product>,
     productViewModel: ProductViewModel,
@@ -60,6 +83,8 @@ fun PokemonSelectionMenu(
 ) {
     var playerPokemon by remember { mutableStateOf<Product?>(null) }
     var opponentPokemon by remember { mutableStateOf<Product?>(null) }
+    // local dialog selection state for showing details on battle screen
+    var selectedProductDialog by remember { mutableStateOf<Product?>(null) }
 
     when {
         playerPokemon == null -> {
@@ -103,12 +128,26 @@ fun PokemonSelectionMenu(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        PokemonCard(pokemon = player, label = "Player")
+                        PokemonCard(
+                            pokemon = player,
+                            label = "Player",
+                            onClick = {
+                                selectedProductDialog = player
+                                productViewModel.fetchPokemonDetail(player.id)
+                            }
+                        )
 
                         // spacer between cards: twice the 12.dp vertical spacer used elsewhere
                         Spacer(modifier = Modifier.width(48.dp))
 
-                        PokemonCard(pokemon = opponent, label = "Opponent")
+                        PokemonCard(
+                            pokemon = opponent,
+                            label = "Opponent",
+                            onClick = {
+                                selectedProductDialog = opponent
+                                productViewModel.fetchPokemonDetail(opponent.id)
+                            }
+                        )
                     }
 
                     // Start button (still pre-battle)
@@ -147,8 +186,9 @@ fun PokemonSelectionMenu(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
+                        // battleResult is non-null here due to the previous check
                         Text(
-                            text = battleResult ?: "Unknown error",
+                            text = battleResult,
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color.Red,
                             modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -164,9 +204,23 @@ fun PokemonSelectionMenu(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            PokemonCard(pokemon = player, label = "Player")
+                            PokemonCard(
+                                pokemon = player,
+                                label = "Player",
+                                onClick = {
+                                    selectedProductDialog = player
+                                    productViewModel.fetchPokemonDetail(player.id)
+                                }
+                            )
                             Spacer(modifier = Modifier.width(48.dp))
-                            PokemonCard(pokemon = opponent, label = "Opponent")
+                            PokemonCard(
+                                pokemon = opponent,
+                                label = "Opponent",
+                                onClick = {
+                                    selectedProductDialog = opponent
+                                    productViewModel.fetchPokemonDetail(opponent.id)
+                                }
+                            )
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
@@ -199,9 +253,15 @@ fun PokemonSelectionMenu(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            WinnerPokemonCard(pokemon = player)
+                            WinnerPokemonCard(pokemon = player, onClick = {
+                                selectedProductDialog = player
+                                productViewModel.fetchPokemonDetail(player.id)
+                            })
                             Spacer(modifier = Modifier.width(24.dp))
-                            WinnerPokemonCard(pokemon = opponent)
+                            WinnerPokemonCard(pokemon = opponent, onClick = {
+                                selectedProductDialog = opponent
+                                productViewModel.fetchPokemonDetail(opponent.id)
+                            })
                         }
 
                     } else if (battleWinnerId == player.id) {
@@ -219,10 +279,20 @@ fun PokemonSelectionMenu(
                         val winnerProduct: Product? = pokemons.firstOrNull { it.id == battleWinnerId } ?: player
 
                         if (winnerProduct != null) {
-                            WinnerPokemonCard(pokemon = winnerProduct, modifier = Modifier.align(Alignment.CenterHorizontally))
+                            WinnerPokemonCard(
+                                pokemon = winnerProduct,
+                                modifier = Modifier.align(Alignment.CenterHorizontally),
+                                onClick = {
+                                    selectedProductDialog = winnerProduct
+                                    productViewModel.fetchPokemonDetail(winnerProduct.id)
+                                }
+                            )
                         } else {
                             // As a fallback, show the player's small card so UI doesn't become empty
-                            PokemonCard(pokemon = player, label = "Player")
+                            PokemonCard(pokemon = player, label = "Player", onClick = {
+                                selectedProductDialog = player
+                                productViewModel.fetchPokemonDetail(player.id)
+                            })
                         }
 
                     } else if (battleWinnerId == opponent.id) {
@@ -239,9 +309,19 @@ fun PokemonSelectionMenu(
                         val winnerProduct: Product? = pokemons.firstOrNull { it.id == battleWinnerId } ?: opponent
 
                         if (winnerProduct != null) {
-                            WinnerPokemonCard(pokemon = winnerProduct, modifier = Modifier.align(Alignment.CenterHorizontally))
+                            WinnerPokemonCard(
+                                pokemon = winnerProduct,
+                                modifier = Modifier.align(Alignment.CenterHorizontally),
+                                onClick = {
+                                    selectedProductDialog = winnerProduct
+                                    productViewModel.fetchPokemonDetail(winnerProduct.id)
+                                }
+                            )
                         } else {
-                            PokemonCard(pokemon = opponent, label = "Opponent")
+                            PokemonCard(pokemon = opponent, label = "Opponent", onClick = {
+                                selectedProductDialog = opponent
+                                productViewModel.fetchPokemonDetail(opponent.id)
+                            })
                         }
 
                     } else {
@@ -304,6 +384,13 @@ fun PokemonSelectionMenu(
             }
         }
     }
+
+    // Show the detail dialog when a battle card (or winner) is clicked
+    selectedProductDialog?.let { product ->
+        WinnerDetailLauncher(product = product, productViewModel = productViewModel) {
+            selectedProductDialog = null
+        }
+    }
 }
 
 @Composable
@@ -319,9 +406,11 @@ fun PokemonList(
 }
 
 @Composable
-fun PokemonCard(pokemon: Product, label: String) {
+fun PokemonCard(pokemon: Product, label: String, onClick: (() -> Unit)? = null) {
     Card(
-        modifier = Modifier.size(width = 150.dp, height = 220.dp),
+        modifier = Modifier
+            .size(width = 150.dp, height = 220.dp)
+            .clickable(enabled = onClick != null) { onClick?.invoke() },
         elevation = CardDefaults.cardElevation(8.dp)
     ) {
         Column(
@@ -352,10 +441,12 @@ fun PokemonCard(pokemon: Product, label: String) {
 }
 
 @Composable
-fun WinnerPokemonCard(pokemon: Product, modifier: Modifier = Modifier) {
+fun WinnerPokemonCard(pokemon: Product, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     // Similar to PokemonCard but without the label at the top
     Card(
-        modifier = modifier.size(width = 170.dp, height = 240.dp),
+        modifier = modifier
+            .size(width = 170.dp, height = 240.dp)
+            .clickable(enabled = onClick != null) { onClick?.invoke() },
         elevation = CardDefaults.cardElevation(10.dp)
     ) {
         Column(
