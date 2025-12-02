@@ -12,7 +12,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import app.ktsec1.ui.viewmodel.AuthViewModel
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -20,7 +22,16 @@ fun MainAppWithNavigation(
     authViewModel: AuthViewModel,
     productViewModel: ProductViewModel
 ) {
+    val context = LocalContext.current
     var selectedTab by remember { mutableStateOf(0) }
+
+    // Periodic root check while app is running
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30000) // Check every 30 seconds
+            authViewModel.checkRoot(context)
+        }
+    }
 
     val tabs = listOf(
         NavigationItem(
