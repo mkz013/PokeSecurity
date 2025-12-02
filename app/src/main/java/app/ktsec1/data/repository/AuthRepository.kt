@@ -24,7 +24,6 @@ class AuthRepository(
     }
 
     suspend fun register(username: String, email: String, password: String, confirmPassword: String): AuthResult {
-        // Валидация
         if (username.isEmpty() || email.isEmpty() || password.isEmpty()) {
             return AuthResult.Error("All fields must be filled")
         }
@@ -50,7 +49,7 @@ class AuthRepository(
             return AuthResult.Error("A user with this email already exists")
         }
 
-        // Регистрация
+
         return try {
             val user = User(username = username, email = email, password = password)
             userDAO.registerUser(user)
@@ -136,14 +135,6 @@ class AuthRepository(
         }
 
         return try {
-
-            if (imageUri != null && imageUri.isNotBlank()) {
-
-                if (!imageUri.startsWith("content://") && !imageUri.startsWith("file://")) {
-                    return AuthResult.Error("Invalid image format. Please select a valid image file.")
-                }
-            }
-
             userDAO.updateProfileImage(username, imageUri)
             val updatedUser = userDAO.getUser(username)
             if (updatedUser != null) {

@@ -1,14 +1,22 @@
 package app.ktsec1.ui.viewmodel
 
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.ktsec1.data.model.User
 import app.ktsec1.data.repository.AuthRepository
 import app.ktsec1.data.repository.AuthResult
+import app.ktsec1.util.SecureImageStorage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 
 class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
 
@@ -137,12 +145,85 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
         }
     }
 
+    /**
+     * Captures photo from camera URI, encrypts it, and saves to secure storage
+     * @param context Application context
+     * @param photoUri The URI of the photo taken by the camera
+     */
+    fun captureAndSaveProfilePhoto(context: Context, photoUri: Uri, tempFilePath: String?) {
+        viewModelScope.launch {
+            _profileUpdateState.value = ProfileUpdateState.Loading
+            var encryptedFilePath: String? = null
+            val repoResult = withContext(Dispatchers.IO) {
+                try {
+                    val bitmap = context.contentResolver.openInputStream(photoUri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream)
+                    }
+
+                    if (bitmap == null) {
+                        return@withContext AuthResult.Error("Failed to load captured image")
+                    }
+
+                    _currentUser.value?.profileImageUri?.let { oldPath ->
+                        SecureImageStorage.deleteEncryptedImage(oldPath)
+                    }
+
+                    encryptedFilePath = SecureImageStorage.saveEncryptedImage(context, bitmap)
+
+                    if (encryptedFilePath == null) {
+                        return@withContext AuthResult.Error("Failed to save encrypted image")
+                    }
+
+                    authRepository.updateProfileImage(encryptedFilePath)
+                } catch (e: Exception) {
+                    AuthResult.Error("Error processing photo: ${e.message}")
+                } finally {
+                    deleteTempPhotoFile(tempFilePath)
+                }
+            }
+
+            when (repoResult) {
+                is AuthResult.Success -> {
+                    _profileUpdateState.value = ProfileUpdateState.Success("Profile photo captured and saved securely")
+                    _currentUser.value = repoResult.user
+                    loadCurrentUser()
+                    encryptedFilePath?.let { path ->
+                        withContext(Dispatchers.IO) {
+                            SecureImageStorage.cleanupOldImages(context, path)
+                        }
+                    }
+                }
+                is AuthResult.Error -> {
+                    encryptedFilePath?.let { SecureImageStorage.deleteEncryptedImage(it) }
+                    _profileUpdateState.value = ProfileUpdateState.Error(repoResult.message)
+                }
+            }
+        }
+    }
+
+    fun handlePhotoCaptureFailure(tempFilePath: String?, message: String = "Camera capture failed") {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                deleteTempPhotoFile(tempFilePath)
+            }
+            _profileUpdateState.value = ProfileUpdateState.Error(message)
+        }
+    }
+
     fun clearProfileUpdateState() {
         _profileUpdateState.value = ProfileUpdateState.Idle
     }
 
     fun refreshCurrentUser() {
         loadCurrentUser()
+    }
+
+    private fun deleteTempPhotoFile(tempFilePath: String?) {
+        if (tempFilePath.isNullOrBlank()) return
+        val tempFile = File(tempFilePath)
+        if (tempFile.exists() && !tempFile.delete()) {
+            Log.w("AuthViewModel", "Failed to delete temp photo file: $tempFilePath")
+        }
     }
 }
 
