@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -43,7 +45,7 @@ import kotlinx.coroutines.withContext
 import androidx.compose.runtime.produceState
 import java.io.File
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ProfileScreen(
     authViewModel: AuthViewModel
@@ -124,10 +126,20 @@ fun ProfileScreen(
                 .size(120.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primaryContainer)
-                .clickable {
-                    // Launch camera to take a new photo
-                    cameraLauncher.launch(preparePhotoUri())
-                },
+                .combinedClickable(
+                    onClick = {
+                        // Launch camera to take a new photo
+                        cameraLauncher.launch(preparePhotoUri())
+                    },
+                    onLongClick = {
+                        // Secret debug feature: toggle root blocking for testing
+                        if (authViewModel.shouldBlockForRoot()) {
+                            authViewModel.disableRootBlockingDemo()
+                        } else {
+                            authViewModel.enableRootBlockingDemo()
+                        }
+                    }
+                ),
             contentAlignment = Alignment.Center
         ) {
             // Load and display encrypted profile image
