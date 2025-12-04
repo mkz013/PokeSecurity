@@ -1,13 +1,13 @@
 package app.ktsec1.ui.screens
 
-import android.net.Uri
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,41 +23,43 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.ktsec1.data.model.User
 import app.ktsec1.ui.viewmodel.AuthViewModel
 import app.ktsec1.ui.viewmodel.ProfileUpdateState
+import app.ktsec1.util.SecureImageStorage
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.FileProvider
-import app.ktsec1.util.SecureImageStorage
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.foundation.Image
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.runtime.produceState
 import java.io.File
+
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun ProfileScreen(
-    authViewModel: AuthViewModel
+    authViewModel: AuthViewModel,
+    user: User?
 ) {
-    var newUsername by remember { mutableStateOf("") }
+    var newUsername by remember(user?.username) {
+        mutableStateOf(user?.username.orEmpty())
+    }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var showEditUsername by remember { mutableStateOf(false) }
     var showEditPassword by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
-    val currentUser by authViewModel.currentUser.collectAsStateWithLifecycle()
     val profileUpdateState by authViewModel.profileUpdateState.collectAsStateWithLifecycle()
 
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -65,7 +67,6 @@ fun ProfileScreen(
 
     var tempPhotoPath by remember { mutableStateOf<String?>(null) }
     var photoUri by remember { mutableStateOf<Uri?>(null) }
-    val lastPhotoPath = tempPhotoPath
 
     fun preparePhotoUri(): Uri {
         val cameraDir = File(context.cacheDir, "camera")
@@ -94,16 +95,9 @@ fun ProfileScreen(
             authViewModel.handlePhotoCaptureFailure(currentTempPath)
         }
         tempPhotoPath = null
-        tempPhotoPath?.let { _ -> }
-        currentTempPath?.let { _ -> }
     }
 
-    LaunchedEffect(currentUser) {
-        currentUser?.let { user ->
-            newUsername = user.username
-        }
-    }
-
+    // Reset password fields and edit flags after a successful update
     LaunchedEffect(profileUpdateState) {
         if (profileUpdateState is ProfileUpdateState.Success) {
             showEditUsername = false
@@ -128,11 +122,9 @@ fun ProfileScreen(
                 .background(MaterialTheme.colorScheme.primaryContainer)
                 .combinedClickable(
                     onClick = {
-                        // Launch camera to take a new photo
                         cameraLauncher.launch(preparePhotoUri())
                     },
                     onLongClick = {
-                        // Secret debug feature: toggle root blocking for testing
                         if (authViewModel.shouldBlockForRoot()) {
                             authViewModel.disableRootBlockingDemo()
                         } else {
@@ -142,8 +134,7 @@ fun ProfileScreen(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            // Load and display encrypted profile image
-            val encryptedPath = currentUser?.profileImageUri
+            val encryptedPath = user?.profileImageUri
             val profileBitmap by produceState<Bitmap?>(initialValue = null, key1 = encryptedPath) {
                 value = null
                 if (!encryptedPath.isNullOrEmpty()) {
@@ -171,7 +162,6 @@ fun ProfileScreen(
                 tint = MaterialTheme.colorScheme.onPrimaryContainer
             )
 
-            // Camera overlay
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -192,14 +182,14 @@ fun ProfileScreen(
         Spacer(modifier = Modifier.height(32.dp))
 
         // User Info
-        currentUser?.let { user ->
+        user?.let { u ->
             Text(
-                text = user.username,
+                text = u.username,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = user.email,
+                text = u.email,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
@@ -208,8 +198,7 @@ fun ProfileScreen(
         Spacer(modifier = Modifier.height(32.dp))
 
         // Status Messages
-        val currentUpdateState = profileUpdateState
-        when (currentUpdateState) {
+        when (val currentUpdateState = profileUpdateState) {
             is ProfileUpdateState.Loading -> {
                 CircularProgressIndicator(modifier = Modifier.padding(16.dp))
             }
@@ -272,6 +261,8 @@ fun ProfileScreen(
                             showEditUsername = !showEditUsername
                             if (!showEditUsername) {
                                 authViewModel.clearProfileUpdateState()
+                                // reset to latest username from user when closing
+                                newUsername = user?.username.orEmpty()
                             }
                         }
                     ) {
@@ -309,7 +300,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp),
-                        enabled = newUsername.isNotEmpty() && newUsername != currentUser?.username
+                        enabled = newUsername.isNotEmpty() && newUsername != user?.username
                     ) {
                         Text("Update Username")
                     }
