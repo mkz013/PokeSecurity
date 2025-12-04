@@ -125,7 +125,8 @@ fun MainAppWithNavigation(
                     TopAppBar(
                         title = { Text("Profile") }
                     )
-                    ProfileScreen(authViewModel = authViewModel)
+
+                    ProfileRoute(authViewModel = authViewModel)
                 }
             }
         }
