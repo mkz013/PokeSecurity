@@ -1,19 +1,20 @@
 # Mobile Security project - Group 12 - documentation
 
-## Group members
+## Group 12 members
 1. Anthonie Ochisor
 2. Zhuan Moslem
 3. Hryhorii Petrenko
 
 ## Project summary
-This application was developed by group 12 (Further: we, us, our).
+- This application was developed by group 12 (we, our, us)
+- We implemented 3 UI screens in the application
+- Our application features a game where a user can Battle a Pokemon of his like against any other pokemon
 
 ## Requirements
 ### ℹ️ Legend
 - :heavy_check_mark: = Implemented
 - :x: = Not implemented
 - :hourglass: = Work in progress
-
  
 |Status|Description|Details|
 |---|---|---|
@@ -33,31 +34,40 @@ This application was developed by group 12 (Further: we, us, our).
 ## Overview app
 Describe the implementation of the following topics.
 
-### ![](ReadmeImages/Screenshot.png) Screenshots
-Give screenshots for every screen in the application. Give each screen an unique name.
+### Screenshots
+- **Main UI Screen**
+- ![](ReadmeImages/main.png)
+- **Pokemon Battle UI Screen**
+- ![](ReadmeImages/battle.png)
+- **Profile UI Screen**
+- *Add screenshot here*
 
-### ![](ReadmeImages/API.png) Secure API request
-Request to server x retrieving JSON in the following format displayed in screen x.
+### Secure API request
+- This API request is used in *Main* and *Pokemon Battle* screens.
+- ![](ReadmeImages/secure-api.png)
 
-### ![](ReadmeImages/API.png) API request with IDOR
-Request to server x retrieving JSON in the following format displayed in screen x.
+### API request with IDOR
+- This API request is used in *Main* and *Pokemon Battle* screens.
+- In the *main* it displays the details of selected Pokemon
+- In the *Pokemon Battle* it selects and could display the details about pokemon
+- ![](ReadmeImages/idor-api.png)
 
-### ![](ReadmeImages/Database.png) Room database
+### Room database
 Type of data stored in the database used in screen x and displayed in screen y.
 
-### ![](ReadmeImages/Database.png) Secure storage
+### Secure storage
 Type of data stored used in screen x and displayed in screen y.
 
-### ![](ReadmeImages/Database.png) Unsecure storage
+### Unsecure storage
 Type of data stored used in screen x and displayed in screen y.
 
-### ![](ReadmeImages/Notifications.png) Malware
+### Malware
 Implementation of malware.
 
-### ![](ReadmeImages/Frida.png) Frida
+### Frida
 Detail implementation of Frida
 
-### ![](ReadmeImages/Root.png) Root
+### Root
 Implementation of the detecting root and block functionality.
 
 ## Link to Panopto video
@@ -65,6 +75,6 @@ https://
 
 ## Repositories
 - Code
-  - [Link to repository]
-- APK
-  - [Link to repository]
+  - [\[Link to repository\]](https://gitlab.ti.howest.be/ti/2025-2026/s3/mobilesecurity/students/group-12/hello-world)
+- FЯIDA scripts
+  - [\[Link to repository\]](https://gitlab.ti.howest.be/ti/2025-2026/s3/mobilesecurity/students/group-12/demoscripts)
