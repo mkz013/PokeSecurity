@@ -66,6 +66,10 @@ Implementation of malware.
 
 ### Frida
 Detail implementation of Frida
+- This projects features 2 Frida scripts
+    1. Frida script which injects code at runtime to make player always win the Pokemon battle.
+    2. Frida scripts that exploits IDOR vulnerability and changes both pokemon IDs' to *50*.
+- [\[Frida Scripts\]](https://gitlab.ti.howest.be/ti/2025-2026/s3/mobilesecurity/students/group-12/demoscripts)
 
 ### Root
 Implementation of the detecting root and block functionality.
@@ -75,6 +79,6 @@ https://
 
 ## Repositories
 - Code
-  - [\[Link to repository\]](https://gitlab.ti.howest.be/ti/2025-2026/s3/mobilesecurity/students/group-12/hello-world)
+  - [\[Code\]](https://gitlab.ti.howest.be/ti/2025-2026/s3/mobilesecurity/students/group-12/hello-world)
 - FЯIDA scripts
-  - [\[Link to repository\]](https://gitlab.ti.howest.be/ti/2025-2026/s3/mobilesecurity/students/group-12/demoscripts)
+  - [\[Frida Scripts\]](https://gitlab.ti.howest.be/ti/2025-2026/s3/mobilesecurity/students/group-12/demoscripts)
