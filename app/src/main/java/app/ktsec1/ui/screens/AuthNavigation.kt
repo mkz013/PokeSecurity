@@ -36,6 +36,20 @@ fun AuthNavigation(
     }
 }
 
+@Composable
+fun ProfileRoute(authViewModel: AuthViewModel) {
+    val currentUser by authViewModel.currentUser.collectAsStateWithLifecycle()
+    val userKey = currentUser?.username
+
+    key(userKey) {
+        ProfileScreen(
+            authViewModel = authViewModel,
+            user = currentUser
+        )
+    }
+}
+
+
 enum class AuthScreen {
     LOGIN,
     REGISTER
