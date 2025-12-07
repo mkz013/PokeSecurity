@@ -53,7 +53,7 @@ Describe the implementation of the following topics.
 - ![](ReadmeImages/idor-api.png)
 
 ### Room database
-Type of data stored in the database used in screen x and displayed in screen y.
+Our app's Room database mainly stores user credentials, which are used in *Main* screen for Logon process and displayed in *Profile* screen.s
 
 ### Secure storage
 Type of data stored used in screen x and displayed in screen y.
