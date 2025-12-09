@@ -1,8 +1,10 @@
 package app.ktsec1.ui.screens
 
+import android.Manifest
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.core.content.ContextCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -97,6 +99,15 @@ fun ProfileScreen(
         tempPhotoPath = null
     }
 
+    // Camera permission launcher
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            cameraLauncher.launch(preparePhotoUri())
+        }
+    }
+
     // Reset password fields and edit flags after a successful update
     LaunchedEffect(profileUpdateState) {
         if (profileUpdateState is ProfileUpdateState.Success) {
@@ -122,7 +133,13 @@ fun ProfileScreen(
                 .background(MaterialTheme.colorScheme.primaryContainer)
                 .combinedClickable(
                     onClick = {
-                        cameraLauncher.launch(preparePhotoUri())
+                        val cameraPermission = Manifest.permission.CAMERA
+                        if (ContextCompat.checkSelfPermission(context, cameraPermission)
+                            == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            cameraLauncher.launch(preparePhotoUri())
+                        } else {
+                            cameraPermissionLauncher.launch(cameraPermission)
+                        }
                     },
                     onLongClick = {
                         if (authViewModel.shouldBlockForRoot()) {

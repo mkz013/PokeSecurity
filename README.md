@@ -52,14 +52,63 @@ Describe the implementation of the following topics.
 - In the *Pokemon Battle* it selects and could display the details about pokemon
 - ![](ReadmeImages/idor-api.png)
 
+
 ### Room database
-Our app's Room database mainly stores user credentials, which are used in *Main* screen for Logon process and displayed in *Profile* screen.s
+Our app uses a Room database to store user account data and application product data.
+
+Room is implemented in:
+
+- `AppDb.kt` - Room database definition
+- `UserDAO.kt` - DAO for user credentials
+- `ProductDAO.kt` - DAO for product and battle-related data
+
+#### How it works
+
+User credentials are saved when a new user registers.
+
+These stored values are later:
+
+- **used during the login process** in the Login Screen
+- **displayed in the Profile Screen** (username and email)
+
 
 ### Secure storage
-Type of data stored used in screen x and displayed in screen y.
+The application securely stores the user’s profile picture using Android’s encrypted file storage.
+
+Implementation files:
+
+- `SecureImageStorage.kt` - uses `EncryptedFile` and `MasterKey`
+- `ProfileScreen.kt` - takes a picture using camera and stores it encrypted
+
+#### How it works
+
+When the user captures a profile photo:
+
+1. `ProfileScreen` calls `captureAndSaveProfilePhoto()`
+2. The bitmap is encrypted and saved by `SecureImageStorage.saveEncryptedImage()`
+3. The image is later **displayed in the Profile Screen** by decrypting it with `loadEncryptedImage()`
 
 ### Unsecure storage
-Type of data stored used in screen x and displayed in screen y.
+Our app intentionally stores the user password using an **unsafe encryption method** to demonstrate insecure local storage vulnerabilities.
+
+Implementation files:
+
+- `InsecureCrypto.kt` - simple XOR-based “encryption” with a hardcoded key
+- `SessionManager.kt` - stores the encrypted password in `SharedPreferences`
+- Used by `AuthRepository.kt` during registration and login
+
+#### How it works
+
+During registration:
+
+1. The user password is passed to
+
+   `InsecureCrypto.encryptPassword(password)`
+
+2. The result is saved in:
+    - the Room database (as part of the User object)
+    - SharedPreferences via `SessionManager.saveUserSession()`
+3. The weakly encrypted password is then **used during login** to validate the user
 
 ### Malware
 Implementation of malware.
@@ -72,7 +121,26 @@ Detail implementation of Frida
 - [\[Frida Scripts\]](https://gitlab.ti.howest.be/ti/2025-2026/s3/mobilesecurity/students/group-12/demoscripts)
 
 ### Root
-Implementation of the detecting root and block functionality.
+The app detects whether the device is rooted and **blocks access to the main functionality** if root is detected.
+
+Implementation files:
+
+- `RootCheck.kt` - root detection logic
+- `AuthViewModel.kt` - exposes `isRooted` state and controls block/unblock
+- `MainActivity.kt` - checks for root and navigates to the RootBlocked screen
+- `RootBlockedScreen.kt` - shown when root is detected
+
+#### How it works
+
+1. On app startup, `MainActivity` calls `authViewModel.checkRoot(context)`
+2. `RootCheck.isDeviceRooted()` searches for:
+    - known su binaries
+    - suspicious directories
+    - Magisk traces
+3. If rooted:
+    - the app **redirects the user to RootBlockedScreen**
+    - main screens and features become inaccessible
+
 
 ## Link to Panopto video
 https://
