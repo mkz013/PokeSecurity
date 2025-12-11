@@ -111,7 +111,52 @@ During registration:
 3. The weakly encrypted password is then **used during login** to validate the user
 
 ### Malware
-Implementation of malware.
+
+#### 1\. Architectural Strategy
+
+- **Concept:** Embed a Metasploit reverse TCP payload into a legitimate app (PokeSec) while maintaining original functionality.
+
+- **Isolation:** Payload runs in a dedicated :pwned process forked from Zygote to prevent main app crashes.
+
+- **Trigger:** Malicious service starts in MainActivity.onCreate() after repository initialization but before UI rendering.
+
+#### 2\. Implementation Methodology
+
+**Phase 1: Preparation**
+
+- Generate the Meterpreter payload using msfvenom (Android reverse TCP).
+- Decompile both the legitimate target APK and the generated payload APK using apktool.
+
+**Phase 2: Smali Integration**
+
+- Copy the `com/metasploit/stage/` directory from the payload to the target's smali folder.
+- Make sure to update the *minSDKVersion* in `apktool.yml`
+- Delete the *MainActivity.smali*  from `/com/metasploit/stage`
+
+**Phase 3: Hook Injection**
+
+- Locate MainActivity.smali in the target application.
+- Inject the startService intent call immediately after the authRepository assignment.
+- Ensure the hook is placed before setContent to avoid ANR (Application Not Responding) errors.
+
+**Phase 4: Manifest Configuration**
+
+- Edit `AndroidManifest.xml` to declare the MainService with android:process=":pwned".
+- Add the MainBroadcastReceiver to handle *BOOT_COMPLETED*  events.
+- Inject required permissions: *INTERNET*, *WAKE_LOCK* from `AndroidManifest.xml` from our malicious payload
+
+**Phase 5: Build & Sign**
+
+- Rebuild the modified package using apktool b.
+- Generate a new keystore using keytool.
+- Sign the final trojanized application with the new generated keystore.
+
+
+#### 3\. Verification & Testing
+
+- **Process Check:** Run adb shell ps | grep ktsec to confirm the main app and :pwned process are running separately.
+- **Network Check:** verify the Metasploit handler (msfconsole) receives the session within 2-5 seconds of launch.
+- **Persistence Check:** Reboot the device (adb reboot) and verify the service restarts automatically via Logcat.
 
 ### Frida
 Detail implementation of Frida
