@@ -188,7 +188,7 @@ Implementation files:
 
 
 ## Link to Panopto video
-https://howest.cloud.panopto.eu/Panopto/Pages/Viewer.aspx?id=bfd28eb4-68e9-4fa1-83d3-b3b401257ada
+https://howest.cloud.panopto.eu/Panopto/Pages/Viewer.aspx?id=5c6d167e-6b71-4d6d-b9f8-b3b500ee1371
 
 ## Repositories
 - Code
