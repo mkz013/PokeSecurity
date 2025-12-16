@@ -26,7 +26,7 @@ abstract class AppDb : RoomDatabase() {
                     AppDb::class.java,
                     "product_database"
                 )
-                .fallbackToDestructiveMigration() // Для демо приложения
+                .fallbackToDestructiveMigration()
                 .build()
                 INSTANCE = instance
                 instance
